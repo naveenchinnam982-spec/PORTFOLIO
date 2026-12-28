@@ -61,22 +61,6 @@
 </head>
 <body>
 
-  <!-- ==============================================================
-       1. CINEMATIC BIRD INTRO EXPERIENCE (Section 1)
-       ============================================================== -->
-  <div id="intro-overlay" role="dialog" aria-modal="true" aria-label="Intro Animation">
-    <canvas id="intro-canvas"></canvas>
-    
-    <div id="intro-content">
-      <h1 class="intro-name">NAVEEN CHINNAM</h1>
-      <p class="intro-role">Full Stack &bull; AI Systems &bull; Android</p>
-    </div>
-
-    <button id="skip-intro-btn" class="intro-skip-btn" aria-label="Skip Introduction">
-      Skip Intro <span style="opacity: 0.6; font-size: 0.75rem;">[Esc]</span>
-    </button>
-  </div>
-
   <!-- Ambient Starfield Canvas -->
   <canvas id="bg-particles" aria-hidden="true"></canvas>
 
@@ -756,10 +740,6 @@
       </div>
 
       <div style="display: flex; gap: 16px; align-items: center;">
-        <button onclick="window.replayIntro()" class="footer-admin-link" title="Watch bird flight intro again">
-          🕊️ Replay Intro
-        </button>
-        <span style="color: var(--border-subtle);">&bull;</span>
         <button id="admin-trigger-btn" class="footer-admin-link" title="Private visitor metrics">
           🔒 Admin Analytics
         </button>
@@ -1028,7 +1008,6 @@
   <!-- Scripts -->
   <script src="js/projects-data.js"></script>
   <script src="js/tracker.js"></script>
-  <script src="js/bird-intro.js"></script>
   <script src="js/auth-identity.js"></script>
   <script src="js/main.js"></script>
 </body>
