@@ -207,3 +207,43 @@ footer{background:#080808;border-top:1px solid #302c29}
 @media(prefers-reduced-motion:reduce){
   .photo-card,.hero-content>*{animation:none!important}
 }
+/* === Reference composition: oversized wordmark + editorial portrait hero === */
+#hero{min-height:100svh!important;padding:112px 0 64px!important;overflow:hidden;background:radial-gradient(ellipse at 56% 48%,rgba(110,18,10,.22),transparent 42%),#050505!important}
+#hero .container{width:100%;max-width:1600px;position:relative}
+#hero .container:before{content:"NAVEEN CHINNAM";position:absolute;z-index:0;top:2%;left:4%;width:max-content;max-width:100%;white-space:nowrap;font:900 clamp(4.5rem,13.8vw,13.5rem)/.82 'Space Grotesk',sans-serif;letter-spacing:-.085em;text-transform:uppercase;opacity:.9;pointer-events:none;background:linear-gradient(180deg,#f04b2d 0%,#a91f14 58%,rgba(80,10,7,.05) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+#hero .hero-grid{position:relative;z-index:1;min-height:calc(100svh - 176px);display:grid!important;grid-template-columns:minmax(250px,.78fr) minmax(360px,1.35fr) minmax(105px,.28fr)!important;gap:clamp(12px,2.4vw,36px)!important;align-items:center}
+#hero .hero-content{grid-column:1;grid-row:1;z-index:4;max-width:360px;padding-top:clamp(55px,9vw,125px)}
+#hero .hero-status-pill{display:none!important}
+#hero .hero-greeting{color:#f4f0eb;font-size:clamp(1rem,1.4vw,1.25rem);font-weight:700;margin:0 0 2px}
+#hero .hero-name{max-width:8ch;margin:0 0 12px;font:900 clamp(2.5rem,4.3vw,4.5rem)/.91 'Space Grotesk',sans-serif;letter-spacing:-.075em;text-transform:uppercase}
+#hero .hero-name .text-gradient{background:none;-webkit-text-fill-color:#fff;color:#fff}
+#hero .hero-role-wrapper{display:block;min-height:0;margin:0 0 18px;color:#ef492b;font:900 clamp(1.15rem,1.7vw,1.65rem)/1.02 'Space Grotesk',sans-serif;text-transform:uppercase;letter-spacing:-.045em}
+#hero #hero-typewriter{color:#ef492b;background:none;-webkit-text-fill-color:#ef492b}
+#hero .typewriter-cursor{background:#ef492b;height:1em;width:2px}
+#hero .hero-bio{max-width:320px;color:#bdb7b1;font-size:.78rem;line-height:1.65;margin:0 0 20px;letter-spacing:0}
+#hero .hero-cta-group{gap:10px;margin:0 0 20px}
+#hero .hero-cta-group .btn{padding:10px 14px;font-size:.68rem;border-radius:2px}
+#hero .btn-primary{color:#090909;background:#ef492b;border:1px solid #ef492b;box-shadow:0 8px 24px rgba(239,73,43,.2)}
+#hero .btn-outline{background:transparent;border:1px solid rgba(255,255,255,.24);color:#eee}
+#hero .hero-social-bar{display:none!important}
+#hero .hero-photo-wrap{grid-column:2;grid-row:1;align-self:end;justify-self:center;width:min(100%,570px);max-width:570px;margin:0;z-index:2;transform:translateY(18px)}
+#hero .photo-ambient-glow{inset:15% 4% 0;border-radius:50%;filter:blur(65px);opacity:.55;background:rgba(170,32,18,.42)}
+#hero .photo-card{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;animation:refPortraitFloat 7s ease-in-out infinite}
+#hero .profile-img{width:100%;height:min(72vh,760px);aspect-ratio:auto;object-fit:contain;object-position:center bottom;border-radius:0;filter:contrast(1.04) saturate(.88);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 78%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 78%,transparent 100%)}
+#hero .photo-floating-badge{left:4%;bottom:18%;transform:none;width:auto;max-width:85%;background:rgba(8,8,8,.82);border:1px solid rgba(239,73,43,.5);border-radius:2px;padding:8px 11px;backdrop-filter:blur(12px)}
+#hero .badge-icon{width:28px;height:28px;border-radius:2px;background:#ef492b}
+#hero .badge-text-title{font-size:.7rem;color:#fff}
+#hero .badge-text-sub{font-size:.62rem;color:#aaa}
+#hero .hero-metrics{grid-column:3;grid-row:1;align-self:center;display:flex;flex-direction:column;gap:20px;border:0;padding:110px 0 0;margin:0;width:auto;z-index:3}
+#hero .hero-metric-item{border-left:1px solid rgba(239,73,43,.7);padding-left:10px}
+#hero .hero-metric-item strong{font:800 clamp(1.5rem,2.5vw,2.5rem)/1 'Space Grotesk',sans-serif;color:#ef492b}
+#hero .hero-metric-item span{font:500 .52rem/1.35 'DM Mono',monospace;color:#aaa;letter-spacing:.08em}
+#hero .scroll-indicator{bottom:16px;color:#777}
+#navbar{background:rgba(5,5,5,.5)!important;border-bottom-color:rgba(255,255,255,.07)!important}
+#navbar .nav-link{font-size:.75rem;letter-spacing:.02em}
+#navbar .nav-brand{font-size:1rem}
+#navbar .open-resume-btn,#navbar #theme-toggle{display:none}
+@keyframes refPortraitFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media(max-width:900px){#hero .hero-grid{grid-template-columns:minmax(210px,.9fr) minmax(260px,1.1fr)!important;gap:12px!important}#hero .hero-content{grid-column:1;grid-row:1;padding-top:80px}#hero .hero-photo-wrap{grid-column:2;grid-row:1;width:100%;align-self:center}#hero .hero-metrics{grid-column:1/-1;grid-row:2;flex-direction:row;justify-content:space-between;padding:10px 0 0}#hero .hero-metric-item{flex:1}#hero .profile-img{height:min(62vh,600px)}#hero .container:before{font-size:clamp(4rem,14vw,8rem);top:6%}}
+@media(max-width:600px){#hero{padding:105px 0 60px!important;min-height:auto!important}#hero .container:before{top:3%;left:4%;font-size:17vw;white-space:normal;line-height:.85;max-width:95%}#hero .hero-grid{grid-template-columns:1fr!important;min-height:0;gap:0!important}#hero .hero-content{grid-column:1;grid-row:1;padding-top:110px;max-width:100%}#hero .hero-name{font-size:clamp(2.6rem,13vw,4.2rem);max-width:9ch}#hero .hero-bio{max-width:100%;font-size:.82rem}#hero .hero-photo-wrap{grid-column:1;grid-row:2;width:min(90%,420px);margin:-12px auto 0;align-self:auto}#hero .profile-img{height:auto;max-height:62vh;aspect-ratio:4/5;object-fit:contain}#hero .photo-floating-badge{bottom:14%;left:0}#hero .hero-metrics{grid-column:1;grid-row:3;gap:8px;padding:12px 0 24px}#hero .hero-metric-item{padding-left:7px}#hero .hero-metric-item strong{font-size:1.35rem}#hero .hero-metric-item span{font-size:.45rem}#hero .scroll-indicator{display:none}#navbar{padding-inline:18px}#navbar .nav-menu{display:none}}
+@media(prefers-reduced-motion:reduce){#hero .photo-card{animation:none}}
