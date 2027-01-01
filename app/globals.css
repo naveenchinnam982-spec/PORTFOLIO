@@ -1,0 +1,288 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-anton: "Anton";
+  --font-inter: "Inter";
+  --font-jetbrains-mono: "JetBrains Mono";
+  --font-patrick-hand: "Patrick Hand";
+  --bg: #0b0a0e;
+  --surface: #121116;
+  --accent: #e8452c;
+  --cream: #f2efe9;
+  --muted: #8c8992;
+  --selection: #4c9be8;
+  --border-subtle: rgba(242, 239, 233, 0.09);
+}
+
+/* Bright / White Editorial Mode (Default!) */
+html.light {
+  --bg: #f8f6f2;
+  --surface: #ffffff;
+  --accent: #d9381e;
+  --cream: #121116;
+  --muted: #5a5763;
+  --selection: #2563eb;
+  --border-subtle: rgba(18, 17, 22, 0.12);
+}
+
+html.light .canvas-bg {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(rgba(18, 17, 22, 0.055) 1px, transparent 1px),
+    radial-gradient(circle at 55% 18%, rgba(217, 56, 30, 0.10), transparent 46%);
+}
+
+html.light .hero-portfolio-text {
+  background: linear-gradient(
+    180deg,
+    #e8452c 0%,
+    #cf2f18 52%,
+    rgba(248, 246, 242, 0.08) 98%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.light .portrait-rim-glow {
+  background: radial-gradient(
+    ellipse 54% 50% at 50% 42%,
+    rgba(232, 69, 44, 0.36) 0%,
+    rgba(232, 69, 44, 0.14) 44%,
+    rgba(248, 246, 242, 0) 76%
+  );
+  filter: blur(28px);
+}
+
+html.light .bg-canvas,
+html.light .bg-canvas\/50,
+html.light .bg-canvas\/70,
+html.light .bg-canvas\/80 {
+  background-color: var(--bg);
+}
+
+html.light .hover\:bg-\[\#191822\]:hover,
+html.light .hover\:bg-surface:hover,
+html.light .hover\:bg-surface\/60:hover {
+  background-color: #f0ede6;
+}
+
+html.light .bg-surface,
+html.light .bg-surface\/40,
+html.light .bg-surface\/65,
+html.light .bg-surface\/80,
+html.light .bg-surface\/85,
+html.light .bg-surface\/90,
+html.light .bg-\[\#121116\]\/90,
+html.light .bg-\[\#121116\]\/95,
+html.light .bg-\[\#14131A\]\/90 {
+  background-color: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 28px rgba(18, 17, 22, 0.055);
+}
+
+html.light .bg-surface\/35 {
+  background-color: rgba(235, 231, 223, 0.7);
+}
+
+html.light .text-cream,
+html.light .text-cream\/95,
+html.light .text-cream\/90,
+html.light .text-cream\/85,
+html.light .text-cream\/80,
+html.light .text-cream\/75 {
+  color: #121116;
+}
+
+html.light .text-muted {
+  color: #5a5763;
+}
+
+html.light .text-canvas {
+  color: #ffffff;
+}
+
+html.light .border-cream\/10,
+html.light .border-cream\/12,
+html.light .border-cream\/15,
+html.light .border-cream\/20,
+html.light .divide-cream\/10 > :not([hidden]) ~ :not([hidden]),
+html.light .divide-cream\/12 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(18, 17, 22, 0.14);
+}
+
+html.light .figma-selection-box {
+  border: 1.5px solid #2563eb;
+  background: rgba(37, 99, 235, 0.06);
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.14);
+}
+
+html.light .figma-handle {
+  background: #ffffff;
+  border: 1.5px solid #2563eb;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--cream);
+  scroll-behavior: auto;
+  overflow-x: hidden;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--cream);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle dark canvas grid grain — barely perceptible for multiplayer design canvas feel */
+.canvas-bg {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(rgba(242, 239, 233, 0.03) 1px, transparent 1px),
+    radial-gradient(circle at 55% 18%, rgba(232, 69, 44, 0.12), transparent 44%);
+  background-size: 36px 36px, 100% 100%;
+}
+
+/* Giant red gradient PORTFOLIO backdrop word */
+.hero-portfolio-text {
+  background: linear-gradient(
+    180deg,
+    #f05136 0%,
+    #e8452c 30%,
+    #b62717 65%,
+    rgba(11, 10, 14, 0) 98%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Portrait bottom fade seamlessly into #0B0A0E — keep torso crisp & bright */
+.portrait-fade {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000000 0%,
+    #000000 80%,
+    rgba(0, 0, 0, 0.72) 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000000 0%,
+    #000000 80%,
+    rgba(0, 0, 0, 0.72) 92%,
+    transparent 100%
+  );
+}
+
+/* Vivid studio red rim halo behind portrait */
+.portrait-rim-glow {
+  background: radial-gradient(
+    ellipse 54% 50% at 50% 42%,
+    rgba(232, 69, 44, 0.68) 0%,
+    rgba(232, 69, 44, 0.28) 44%,
+    rgba(11, 10, 14, 0) 76%
+  );
+  filter: blur(26px);
+}
+
+/* Figma-style translucent blue selection box */
+.figma-selection-box {
+  border: 1px solid #4c9be8;
+  background: rgba(76, 155, 232, 0.055);
+  box-shadow: 0 0 0 1px rgba(76, 155, 232, 0.14);
+}
+
+.figma-handle {
+  width: 6px;
+  height: 6px;
+  background: #f2efe9;
+  border: 1.5px solid #4c9be8;
+  position: absolute;
+}
+
+/* Infinite marquee */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 38s linear infinite;
+  will-change: transform;
+}
+
+.marquee-wrapper:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee-paused .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Pulsing status dot */
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
+}
+
+.live-dot {
+  animation: live-pulse 1.5s ease-in-out infinite;
+}
+
+/* Typing caret */
+@keyframes blink-caret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.typing-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.9em;
+  background-color: #4c9be8;
+  vertical-align: -0.1em;
+  margin-left: 2px;
+  animation: blink-caret 0.7s step-end infinite;
+}
+
+/* Clean custom selection */
+::selection {
+  background: rgba(76, 155, 232, 0.35);
+  color: #f2efe9;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+  .live-dot,
+  .typing-caret {
+    animation: none;
+  }
+}

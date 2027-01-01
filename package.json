@@ -1,20 +1,29 @@
 {
   "name": "naveen-chinnam-portfolio",
-  "version": "2.0.0",
-  "description": "Naveen Chinnam - Executive Developer Portfolio & AI Systems Engineer",
-  "main": "server.js",
+  "version": "1.0.0",
+  "private": true,
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
   },
-  "keywords": [
-    "portfolio",
-    "developer",
-    "artificial-intelligence",
-    "full-stack",
-    "android",
-    "naveen-chinnam"
-  ],
-  "author": "Naveen Chinnam <naveenchinnam982@gmail.com>",
-  "license": "MIT"
+  "dependencies": {
+    "framer-motion": "^12.6.0",
+    "gsap": "^3.12.7",
+    "lenis": "^1.2.3",
+    "lucide-react": "^0.487.0",
+    "next": "^15.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.0"
+  }
 }
