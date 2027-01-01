@@ -305,47 +305,64 @@ export const TRACK_RECORD = {
 };
 
 export const ABOUT_CONTENT = {
-  eyebrow: "ABOUT",
-  headlineTop: "CURIOUS MIND.",
-  headlineBottom: "WORKING CODE.",
+  eyebrow: "ABOUT ME",
+  headlineTop: "LEARNING FAST.",
+  headlineBottom: "BUILDING REAL.",
   paragraph1:
-    "I'm a third-year B.Tech student in Artificial Intelligence & Data Science at QIS College of Engineering and Technology, Ongole.",
+    "I’m an Artificial Intelligence and Data Science student at QIS College of Engineering and Technology, Ongole (2024–2028), passionate about learning new technologies, exploring innovative ideas, and building creative projects.",
   paragraph2:
-    "I like turning ideas into things people can open and use: React and Next.js on the web, Kotlin on Android, and Python for AI.",
+    "I enjoy turning what I learn into practical applications — from web platforms in React and Next.js and Android apps in Kotlin to AI and computer vision tools in Python — while continuously sharpening my problem-solving skills.",
   education: {
-    degree: "B.Tech AI & DS",
+    degree: "B.Tech — AI & Data Science",
+    college: "QIS College of Engineering & Technology, Ongole",
     period: "2024–2028",
-    coursework:
-      "Deep Learning, Computer Vision, Data Structures & Algorithms, OOP (Java/C), DBMS, Operating Systems",
+    coursework: [
+      "Deep Learning",
+      "Computer Vision",
+      "DSA",
+      "OOP (Java/C)",
+      "DBMS",
+      "Operating Systems",
+    ],
   },
   skills: [
     {
       label: "LANGUAGES",
-      value: "Python, C, Java, Kotlin, JavaScript, TypeScript, SQL",
+      items: ["Python", "C", "Java", "Kotlin", "JavaScript", "TypeScript", "SQL"],
     },
     {
       label: "AI & DATA",
-      value: "PyTorch, OpenCV, YOLOv8, RAG, Vector Search, ML",
+      items: ["PyTorch", "OpenCV", "YOLOv8", "RAG", "Vector Search", "ML"],
     },
     {
       label: "WEB & CLOUD",
-      value:
-        "Next.js, React, Node.js, HTML5, CSS3, Tailwind, Firebase, REST, Netlify, Vercel",
+      items: [
+        "Next.js",
+        "React",
+        "Node.js",
+        "HTML5",
+        "CSS3",
+        "Tailwind",
+        "Firebase",
+        "REST APIs",
+        "Netlify",
+        "Vercel",
+      ],
     },
     {
       label: "MOBILE & TOOLS",
-      value: "Android Studio, Git, GitHub, Linux, Docker, VS Code",
+      items: ["Android Studio", "Git", "GitHub", "Linux", "Docker", "VS Code"],
     },
   ],
   principles: [
-    { number: "01", text: "Build to understand." },
-    { number: "02", text: "AI with a purpose." },
-    { number: "03", text: "Ship it, then improve it." },
-    { number: "04", text: "Keep practising." },
+    { number: "01", text: "Learn by building real apps." },
+    { number: "02", text: "Use AI where it actually helps." },
+    { number: "03", text: "Ship fast, test, and refine." },
+    { number: "04", text: "Stay curious and keep improving." },
   ],
   quoteCard: {
-    quote: "BUILD IT. BREAK IT. UNDERSTAND IT. BUILD IT BETTER.",
-    signature: "— Naveen",
+    quote: "TURN IDEAS INTO WORKING CODE. LEARN SOMETHING NEW EVERY BUILD.",
+    signature: "— Naveen Chinnam",
   },
 };
 
