@@ -89,8 +89,8 @@ const ENTRY_ORIGINS = [
   { x: 0.48, y: 1.06 },
 ];
 
-// Up to 4 simultaneous active drag-to-build selection boxes (fast & lively, zero re-dragging!)
-const BOX_POOL = 4;
+// Clean, fast sequential drag-to-build selection boxes (no giant overlapping pile-ups!)
+const BOX_POOL = 2;
 
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
@@ -320,7 +320,7 @@ export function AgentSwarm() {
     };
 
     const claimFreeSlot = (): number => {
-      const cap = isMobileRef.current ? 2 : BOX_POOL;
+      const cap = isMobileRef.current ? 1 : BOX_POOL;
       for (let s = 0; s < cap; s++) {
         if (!boxUsedRef.current[s]) {
           boxUsedRef.current[s] = true;
@@ -350,9 +350,9 @@ export function AgentSwarm() {
       const height = Math.min(curVh - top - 16, Math.max(18, r.height + 4));
 
       const dist = Math.hypot(left - a.x, top - a.y);
-      // Fast, clearly visible drag-to-create timing right in the prime center viewing zone!
-      const flyMs = Math.round(clamp(150 + dist * 0.18, 160, 280) / a.speedFactor);
-      const dragMs = Math.round(clamp(280 + width * 0.28, 320, 520) / a.speedFactor);
+      // Fast, crisp one-by-one drag-to-create timing right in the clear center viewing zone!
+      const flyMs = Math.round(clamp(115 + dist * 0.14, 120, 210) / a.speedFactor);
+      const dragMs = Math.round(clamp(200 + width * 0.22, 220, 360) / a.speedFactor);
       const ctrl = makeCtrl(a.x, a.y, left, top, agentIndex % 2 === 0 ? 1 : -1, curVw, curVh);
 
       inProgressSetRef.current.add(el);

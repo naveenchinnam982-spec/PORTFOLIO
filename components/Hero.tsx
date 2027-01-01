@@ -74,7 +74,11 @@ export function Hero() {
 
   const dynamicStats = [
     { value: repoCount, prefix: "", label: "PUBLIC REPOS" },
-    { value: liveDemoCount, prefix: liveDemoCount < 10 ? "0" : "", label: "LIVE DEMOS" },
+    {
+      value: liveDemoCount,
+      prefix: liveDemoCount < 10 ? "0" : "",
+      label: "LIVE DEMOS",
+    },
     { value: 28, prefix: "'", label: "GRADUATING" },
   ];
 
@@ -93,15 +97,13 @@ export function Hero() {
   }, [reducedMotion]);
 
   const instant = !enabled || reducedMotion;
-  const isWireframe = !instant && introPhase === "wireframe";
-  const isTyping = !instant && introPhase === "typing";
-
-  // Let AgentSwarm's true drag-to-create boxes visibly reveal Hero text (no redundant opacity-0 conflict!)
-  const showTitle = true;
   const showPortrait =
-    instant || introPhase === "materialize" || introPhase === "typing" || introPhase === "idle" || introPhase === "wireframe";
-  const showName = true;
-  const showRest = true;
+    instant ||
+    introPhase === "materialize" ||
+    introPhase === "typing" ||
+    introPhase === "idle" ||
+    introPhase === "wireframe" ||
+    introPhase === "enter";
 
   const scrollToWork = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -111,15 +113,13 @@ export function Hero() {
   return (
     <section
       id="home"
-      className="relative flex min-h-[100svh] w-full max-w-full flex-col justify-end overflow-hidden px-5 pb-24 pt-16 sm:min-h-screen sm:px-8 sm:pb-20 sm:pt-20 md:px-12 lg:max-h-[1040px] lg:px-16 lg:pb-16"
+      className="relative flex min-h-[100svh] w-full max-w-full flex-col justify-end overflow-hidden px-5 pb-24 pt-16 sm:min-h-screen sm:px-8 sm:pb-24 sm:pt-20 md:px-12 lg:max-h-[1040px] lg:px-16 lg:pb-20"
     >
       {/* Massive full-width red gradient PORTFOLIO word BEHIND portrait */}
       <div
         id="hero-title"
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-[7%] z-0 flex justify-center overflow-hidden px-1 transition-all duration-400 sm:top-[6%] lg:top-[5%] ${
-          showTitle ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-        }`}
+        className="pointer-events-none absolute inset-x-0 top-[7%] z-0 flex justify-center overflow-hidden px-1 sm:top-[6%] lg:top-[5%]"
       >
         <div className="relative w-full text-center">
           <span className="hero-portfolio-text block select-none whitespace-nowrap font-display text-[22.5vw] uppercase leading-[0.82] tracking-[-0.025em] sm:text-[23vw] lg:text-[23.5vw]">
@@ -127,23 +127,6 @@ export function Hero() {
           </span>
         </div>
       </div>
-
-      {/* Reference-style Figma wireframe box over giant PORTFOLIO during wireframe phase */}
-      {isWireframe && (
-        <div
-          aria-hidden="true"
-          style={{ transformOrigin: "top left" }}
-          className="figma-selection-box pointer-events-none absolute inset-x-6 top-[7%] z-20 h-[28vh] sm:inset-x-10 lg:inset-x-16 lg:h-[36vh]"
-        >
-          <span className="figma-handle -left-[3px] -top-[3px]" />
-          <span className="figma-handle -right-[3px] -top-[3px]" />
-          <span className="figma-handle -bottom-[3px] -left-[3px]" />
-          <span className="figma-handle -bottom-[3px] -right-[3px]" />
-          <span className="absolute -top-5 left-2 rounded-[3px] bg-selection px-1.5 py-[1px] font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-white">
-            Layout 972 × 420
-          </span>
-        </div>
-      )}
 
       {/* Center transparent B&W portrait cutout IN FRONT of PORTFOLIO */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center">
@@ -159,19 +142,6 @@ export function Hero() {
             aria-hidden="true"
             className="portrait-rim-glow absolute bottom-[6%] left-1/2 h-[84%] w-[98%] -translate-x-1/2 rounded-full opacity-95"
           />
-
-          {/* Reference wireframe frame around portrait during intro */}
-          {isWireframe && (
-            <div className="figma-selection-box pointer-events-none absolute inset-x-10 bottom-8 top-12 z-20">
-              <span className="figma-handle -left-[3px] -top-[3px]" />
-              <span className="figma-handle -right-[3px] -top-[3px]" />
-              <span className="figma-handle -bottom-[3px] -left-[3px]" />
-              <span className="figma-handle -bottom-[3px] -right-[3px]" />
-              <span className="absolute -top-5 left-0 rounded-[3px] bg-selection px-1.5 py-[1px] font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-white">
-                Portrait · cutout
-              </span>
-            </div>
-          )}
 
           {!imgMissing ? (
             <img
@@ -193,54 +163,21 @@ export function Hero() {
         </div>
       </div>
 
-      {/* Main foreground Hero grid */}
+      {/* Main foreground Hero grid — clean, zero overlapping static wireframe boxes!
+          AgentSwarm cleanly drags & reveals individual elements one by one. */}
       <div className="relative z-20 mx-auto grid w-full max-w-[1440px] grid-cols-1 items-end gap-8 md:grid-cols-12">
         {/* LEFT column */}
         <div className="relative min-w-0 max-w-full pb-1 md:col-span-6 lg:col-span-5 lg:pt-28">
-          {/* Greeting & Name (shows blue selection highlight during wireframe like frame 1.33s of reference!) */}
           <div id="hero-name" className="relative">
-            {isWireframe && (
-              <div
-                aria-hidden="true"
-                className="figma-selection-box pointer-events-none absolute -inset-2 z-30"
-              >
-                <span className="figma-handle -left-[3px] -top-[3px]" />
-                <span className="figma-handle -right-[3px] -top-[3px]" />
-                <span className="figma-handle -bottom-[3px] -left-[3px]" />
-                <span className="figma-handle -bottom-[3px] -right-[3px]" />
-                <span className="absolute -top-5 left-0 rounded-[3px] bg-selection px-1.5 py-[1px] font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-white">
-                  Typeset · hero
-                </span>
-              </div>
-            )}
-
-            <p
-              className={`font-hand text-xl text-cream/95 transition-opacity duration-300 sm:text-2xl ${
-                showName ? "opacity-100" : "opacity-0"
-              }`}
-            >
+            <p className="font-hand text-xl text-cream/95 sm:text-2xl">
               {HERO_CONTENT.greeting}
             </p>
 
-            <h1
-              className={`mt-2 flex flex-col gap-1.5 font-display uppercase leading-[0.98] tracking-[0.02em] text-cream transition-all duration-300 sm:gap-2 ${
-                showName
-                  ? "translate-y-0 opacity-100"
-                  : "translate-y-2 opacity-0"
-              }`}
-            >
-              <span
-                className={`block w-fit text-[clamp(2.85rem,11.5vw,5.4rem)] sm:text-[clamp(3.2rem,6.8vw,5.4rem)] ${
-                  isWireframe ? "bg-selection/45 px-1.5" : ""
-                }`}
-              >
+            <h1 className="mt-2 flex flex-col gap-1.5 font-display uppercase leading-[0.98] tracking-[0.02em] text-cream sm:gap-2">
+              <span className="block w-fit text-[clamp(2.85rem,11.5vw,5.4rem)] sm:text-[clamp(3.2rem,6.8vw,5.4rem)]">
                 {HERO_CONTENT.firstName}
               </span>
-              <span
-                className={`inline-flex w-fit items-baseline text-[clamp(2.85rem,11.5vw,5.4rem)] sm:text-[clamp(3.2rem,6.8vw,5.4rem)] ${
-                  isWireframe ? "bg-selection/45 px-1.5" : ""
-                }`}
-              >
+              <span className="inline-flex w-fit items-baseline text-[clamp(2.85rem,11.5vw,5.4rem)] sm:text-[clamp(3.2rem,6.8vw,5.4rem)]">
                 <span>{HERO_CONTENT.lastName}</span>
                 <span
                   aria-hidden="true"
@@ -250,48 +187,18 @@ export function Hero() {
             </h1>
           </div>
 
-          {/* Role & Bio (inside crisp Lint · typing selection box during typing phase like reference!) */}
           <div id="hero-bio" className="relative mt-3 max-w-md">
-            {(isWireframe || isTyping) && (
-              <div
-                aria-hidden="true"
-                className="figma-selection-box pointer-events-none absolute -inset-1.5 z-30"
-              >
-                <span className="figma-handle -left-[3px] -top-[3px]" />
-                <span className="figma-handle -right-[3px] -top-[3px]" />
-                <span className="figma-handle -bottom-[3px] -left-[3px]" />
-                <span className="figma-handle -bottom-[3px] -right-[3px]" />
-                <span className="absolute -top-5 left-0 rounded-[3px] bg-selection px-1.5 py-[1px] font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-white">
-                  {isWireframe ? "Copy · frame" : "Lint · typing"}
-                </span>
-              </div>
-            )}
-
-            <p
-              className={`mt-4 font-mono text-[11px] font-semibold uppercase leading-relaxed tracking-[0.16em] text-accent transition-opacity duration-300 sm:text-xs ${
-                showRest ? "opacity-100" : "opacity-0"
-              }`}
-            >
+            <p className="mt-4 font-mono text-[11px] font-semibold uppercase leading-relaxed tracking-[0.16em] text-accent sm:text-xs">
               {HERO_CONTENT.role}
             </p>
 
-            <p
-              className={`mt-2.5 font-sans text-[13px] leading-[1.52] text-cream/85 transition-opacity duration-250 sm:mt-3 sm:text-[14.5px] sm:leading-[1.65] ${
-                showRest ? "opacity-100" : "opacity-0"
-              }`}
-            >
+            <p className="mt-2.5 font-sans text-[13px] leading-[1.52] text-cream/85 sm:mt-3 sm:text-[14.5px] sm:leading-[1.65]">
               {HERO_CONTENT.bio}
-              {isTyping && <span aria-hidden="true" className="typing-caret" />}
             </p>
           </div>
 
-          {/* CTA button & metadata */}
           <div id="hero-actions" className="relative mt-6">
-            <div
-              className={`flex items-center gap-4 transition-opacity duration-300 ${
-                showRest ? "opacity-100" : "opacity-0"
-              }`}
-            >
+            <div className="flex items-center gap-4">
               <a
                 href="#work"
                 onClick={scrollToWork}
@@ -302,11 +209,7 @@ export function Hero() {
               </a>
             </div>
 
-            <p
-              className={`mt-4 max-w-sm font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted transition-opacity duration-300 sm:text-[10px] ${
-                showRest ? "opacity-100" : "opacity-0"
-              }`}
-            >
+            <p className="mt-4 max-w-sm font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted sm:text-[10px]">
               {HERO_CONTENT.locationLine}
             </p>
           </div>
@@ -318,32 +221,15 @@ export function Hero() {
         {/* RIGHT column: count-up stats */}
         <div
           id="hero-stats"
-          className={`relative grid grid-cols-3 gap-3 border-t border-cream/10 pt-5 transition-opacity duration-300 md:col-span-3 md:flex md:flex-col md:items-end md:gap-6 md:border-t-0 md:pr-2 md:pt-0 md:text-right lg:col-span-2 lg:pr-4 ${
-            showTitle ? "opacity-100" : "opacity-0"
-          }`}
+          className="relative grid grid-cols-3 gap-3 border-t border-cream/10 pt-5 md:col-span-3 md:flex md:flex-col md:items-end md:gap-6 md:border-t-0 md:pr-2 md:pt-0 md:text-right lg:col-span-2 lg:pr-4"
         >
-          {isWireframe && (
-            <div
-              aria-hidden="true"
-              className="figma-selection-box pointer-events-none absolute -inset-2 z-30"
-            >
-              <span className="figma-handle -left-[3px] -top-[3px]" />
-              <span className="figma-handle -right-[3px] -top-[3px]" />
-              <span className="figma-handle -bottom-[3px] -left-[3px]" />
-              <span className="figma-handle -bottom-[3px] -right-[3px]" />
-              <span className="absolute -top-5 right-0 rounded-[3px] bg-selection px-1.5 py-[1px] font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-white">
-                Index · stats
-              </span>
-            </div>
-          )}
-
           {dynamicStats.map((stat) => (
             <div key={stat.label} className="relative">
               <div className="font-display text-3xl leading-none text-accent sm:text-4xl lg:text-[2.85rem]">
                 <CountUpStat
                   target={stat.value}
                   prefix={stat.prefix}
-                  active={showTitle}
+                  active={true}
                 />
               </div>
               <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-muted sm:text-[10px]">
