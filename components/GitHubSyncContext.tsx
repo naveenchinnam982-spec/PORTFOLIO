@@ -10,6 +10,7 @@ import React, {
 import {
   CompactProject,
   FEATURED_WORK,
+  FeaturedProject,
   MORE_PROJECTS,
   TRACK_RECORD,
 } from "@/data/content";
@@ -28,8 +29,10 @@ interface GitHubRepoAPI {
 interface GitHubSyncValue {
   repoCount: number;
   liveDemoCount: number;
+  featuredWork: FeaturedProject[];
   moreProjects: CompactProject[];
   syncedCount: number;
+  removedCount: number;
   isLiveSynced: boolean;
   isRefreshing: boolean;
   lastSyncedAt: string | null;
@@ -37,17 +40,21 @@ interface GitHubSyncValue {
 }
 
 const GITHUB_USER = "naveenchinnam982-spec";
-const CACHE_KEY = "naveen_portfolio_gh_cache_v6";
-const CACHE_TTL_MS = 2 * 60 * 1000; // Re-check official GitHub API every 2 minutes
+const CACHE_KEY = "naveen_portfolio_gh_cache_v7";
+const POLL_INTERVAL_MS = 20 * 1000; // Safe with ETag conditional requests (304 uses 0 rate-limit quota!)
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
-// Exclude profile README, the portfolio repo itself, and repos manually removed from showcase cards
-// Note: repoCount ALWAYS shows the exact total public repository count on GitHub!
+// Repos intentionally hidden from project cards (still counted in total PUBLIC REPOS)
 const EXCLUDED_REPOS = new Set([
   GITHUB_USER.toLowerCase(),
   "portfolio",
   "ai-music-generation-studio",
   "nexamind",
+]);
+
+// Known dead (404) homepage URLs returned by GitHub metadata — never surface as LIVE buttons
+const BROKEN_LIVE_URLS = new Set([
+  "https://healthcontinuum-ai-maruthi.vercel.app",
 ]);
 
 const DEFAULT_LIVE_COUNT =
@@ -57,8 +64,10 @@ const DEFAULT_LIVE_COUNT =
 const GitHubSyncContext = createContext<GitHubSyncValue>({
   repoCount: TRACK_RECORD.count,
   liveDemoCount: DEFAULT_LIVE_COUNT,
+  featuredWork: FEATURED_WORK,
   moreProjects: MORE_PROJECTS,
   syncedCount: 0,
+  removedCount: 0,
   isLiveSynced: false,
   isRefreshing: false,
   lastSyncedAt: null,
@@ -75,47 +84,50 @@ function formatRepoTitle(repoName: string): string {
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
-function normalizeUrl(url: string | null): string | undefined {
+function normalizeUrl(url: string | null | undefined): string | undefined {
   if (!url) return undefined;
-  const trimmed = url.trim();
+  const trimmed = url.trim().replace(/\/+$/, "");
   if (!trimmed) return undefined;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
+  const full = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  if (BROKEN_LIVE_URLS.has(full.toLowerCase())) return undefined;
+  return full;
 }
 
-async function fetchLiveGitHubData(bypassCache: boolean): Promise<{
+function formatTime(ms: number): string {
+  return new Date(ms).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+interface CachedGitHubData {
+  ts: number;
+  etag?: string;
   publicRepos: number;
   repos: GitHubRepoAPI[];
-  source: "github" | "ungh";
-} | null> {
-  // Official GitHub REST API — 100% real-time for both newly added and deleted/private repos
-  try {
-    const [profileRes, reposRes] = await Promise.all([
-      fetch(`https://api.github.com/users/${GITHUB_USER}`, {
-        cache: bypassCache ? "no-store" : "default",
-      }),
-      fetch(
-        `https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=pushed`,
-        { cache: bypassCache ? "no-store" : "default" }
-      ),
-    ]);
+}
 
-    if (profileRes.ok && reposRes.ok) {
-      const profile = (await profileRes.json()) as { public_repos?: number };
-      const repos = (await reposRes.json()) as GitHubRepoAPI[];
-      if (Array.isArray(repos)) {
-        const count =
-          typeof profile.public_repos === "number" && profile.public_repos > 0
-            ? profile.public_repos
-            : repos.length;
-        return { publicRepos: count, repos, source: "github" };
-      }
+function readCache(): CachedGitHubData | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedGitHubData;
+    if (Array.isArray(parsed.repos) && typeof parsed.publicRepos === "number") {
+      return parsed;
     }
   } catch {
-    // Keep accurate curated baseline / cached snapshot if offline or rate-limited
+    // ignore storage errors
   }
-
   return null;
+}
+
+function writeCache(data: CachedGitHubData): void {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+  } catch {
+    // ignore storage quota errors
+  }
 }
 
 export function GitHubSyncProvider({
@@ -126,44 +138,60 @@ export function GitHubSyncProvider({
   const [state, setState] = useState<Omit<GitHubSyncValue, "refreshNow">>({
     repoCount: TRACK_RECORD.count,
     liveDemoCount: DEFAULT_LIVE_COUNT,
+    featuredWork: FEATURED_WORK,
     moreProjects: MORE_PROJECTS,
     syncedCount: 0,
+    removedCount: 0,
     isLiveSynced: false,
     isRefreshing: false,
     lastSyncedAt: null,
   });
 
   const applyRepos = useCallback(
-    (
-      publicRepos: number,
-      repos: GitHubRepoAPI[],
-      syncedTimeMs: number,
-      source: "github" | "ungh" = "github"
-    ) => {
-      const existingLower = new Set([
-        ...FEATURED_WORK.map((p) => p.repo.toLowerCase()),
-        ...MORE_PROJECTS.map((p) => p.repo.toLowerCase()),
-      ]);
-
+    (publicRepos: number, repos: GitHubRepoAPI[], syncedTimeMs: number) => {
       const repoMap = new Map<string, GitHubRepoAPI>();
       repos.forEach((r) => repoMap.set(r.name.toLowerCase(), r));
 
-      // Enrich curated More Projects with live GitHub metadata;
-      // when official GitHub API responds, also drop any repo that was deleted or made private!
-      const enrichedExisting: CompactProject[] = MORE_PROJECTS.filter((p) =>
-        source === "github" ? repoMap.has(p.repo.toLowerCase()) : true
-      ).map((p) => {
+      // 1. Featured Work (01–06): auto-remove any deleted/private repo, enrich live URL & renumber cleanly
+      const activeFeatured: FeaturedProject[] = FEATURED_WORK.filter((p) =>
+        repoMap.has(p.repo.toLowerCase())
+      ).map((p, idx) => {
         const live = repoMap.get(p.repo.toLowerCase());
-        if (!live) return p;
+        const liveUrl = p.liveUrl ?? normalizeUrl(live?.homepage);
         return {
           ...p,
-          description: p.description ?? live.description ?? undefined,
-          liveUrl: p.liveUrl ?? normalizeUrl(live.homepage),
-          language: p.language ?? live.language ?? undefined,
+          number: String(idx + 1).padStart(2, "0"),
+          liveUrl,
         };
       });
 
-      // Automatically detect & prepend ANY newly added public GitHub repositories
+      const featuredLower = new Set(
+        FEATURED_WORK.map((p) => p.repo.toLowerCase())
+      );
+      const curatedMoreLower = new Set(
+        MORE_PROJECTS.map((p) => p.repo.toLowerCase())
+      );
+
+      // 2. Curated More Projects: auto-remove any deleted/private repo & enrich metadata live
+      const activeCuratedMore: CompactProject[] = MORE_PROJECTS.filter((p) =>
+        repoMap.has(p.repo.toLowerCase())
+      ).map((p) => {
+        const live = repoMap.get(p.repo.toLowerCase());
+        const liveUrl = p.liveUrl ?? normalizeUrl(live?.homepage);
+        return {
+          ...p,
+          description: live?.description?.trim() || p.description || undefined,
+          liveUrl,
+          language: live?.language || p.language || undefined,
+        };
+      });
+
+      const removedCount =
+        FEATURED_WORK.length -
+        activeFeatured.length +
+        (MORE_PROJECTS.length - activeCuratedMore.length);
+
+      // 3. Auto-detect & prepend ANY newly created/uploaded public GitHub repo
       const nowMs = Date.now();
       const autoAdded: CompactProject[] = repos
         .filter(
@@ -171,7 +199,8 @@ export function GitHubSyncProvider({
             !r.fork &&
             !r.archived &&
             !EXCLUDED_REPOS.has(r.name.toLowerCase()) &&
-            !existingLower.has(r.name.toLowerCase())
+            !featuredLower.has(r.name.toLowerCase()) &&
+            !curatedMoreLower.has(r.name.toLowerCase())
         )
         .sort(
           (a, b) =>
@@ -189,102 +218,131 @@ export function GitHubSyncProvider({
           };
         });
 
-      const combinedMore = [...autoAdded, ...enrichedExisting];
+      const combinedMore = [...autoAdded, ...activeCuratedMore];
       const liveTotal =
-        FEATURED_WORK.filter((p) => Boolean(p.liveUrl)).length +
+        activeFeatured.filter((p) => Boolean(p.liveUrl)).length +
         combinedMore.filter((p) => Boolean(p.liveUrl)).length;
 
-      const timeStr = new Date(syncedTimeMs).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-
       setState({
-        repoCount: publicRepos > 0 ? publicRepos : TRACK_RECORD.count,
+        repoCount: publicRepos >= 0 ? publicRepos : repos.length,
         liveDemoCount: liveTotal,
+        featuredWork: activeFeatured,
         moreProjects: combinedMore,
         syncedCount: autoAdded.length,
+        removedCount,
         isLiveSynced: true,
         isRefreshing: false,
-        lastSyncedAt: timeStr,
+        lastSyncedAt: formatTime(syncedTimeMs),
       });
     },
     []
   );
 
-  const fetchFromGitHub = useCallback(
-    async (bypassCache = false) => {
-      if (!bypassCache) {
-        try {
-          const cachedRaw = localStorage.getItem(CACHE_KEY);
-          if (cachedRaw) {
-            const cached = JSON.parse(cachedRaw) as {
-              ts: number;
-              publicRepos: number;
-              repos: GitHubRepoAPI[];
-              source?: "github" | "ungh";
-            };
-            applyRepos(
-              cached.publicRepos,
-              cached.repos,
-              cached.ts,
-              cached.source || "github"
-            );
-            if (Date.now() - cached.ts < CACHE_TTL_MS) {
-              return;
-            }
-          }
-        } catch {
-          // Ignore cache errors
-        }
-      }
-
+  const syncFromGitHub = useCallback(
+    async (forceFull = false) => {
+      const cached = readCache();
       setState((prev) => ({ ...prev, isRefreshing: true }));
-      const live = await fetchLiveGitHubData(bypassCache);
-      if (!live) {
-        setState((prev) => ({ ...prev, isRefreshing: false }));
-        return;
-      }
 
-      const ts = Date.now();
       try {
-        localStorage.setItem(
-          CACHE_KEY,
-          JSON.stringify({
-            ts,
-            publicRepos: live.publicRepos,
-            repos: live.repos,
-            source: live.source,
-          })
-        );
-      } catch {
-        // Ignore storage quota errors
-      }
+        // Use ETag conditional request so unchanged polls return 304 and consume ZERO rate-limit quota!
+        const headers: HeadersInit = {};
+        if (!forceFull && cached?.etag) {
+          headers["If-None-Match"] = cached.etag;
+        }
 
-      applyRepos(live.publicRepos, live.repos, ts, live.source);
+        const reposRes = await fetch(
+          `https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=pushed`,
+          {
+            headers,
+            cache: "no-store",
+          }
+        );
+
+        const nowMs = Date.now();
+
+        if (reposRes.status === 304 && cached) {
+          writeCache({ ...cached, ts: nowMs });
+          applyRepos(cached.publicRepos, cached.repos, nowMs);
+          return;
+        }
+
+        if (!reposRes.ok) {
+          setState((prev) => ({ ...prev, isRefreshing: false }));
+          return;
+        }
+
+        const repos = (await reposRes.json()) as GitHubRepoAPI[];
+        if (!Array.isArray(repos)) {
+          setState((prev) => ({ ...prev, isRefreshing: false }));
+          return;
+        }
+
+        const etag = reposRes.headers.get("ETag") || undefined;
+        // Exact total public repositories from GitHub (handles additions & deletions immediately!)
+        let count = repos.length;
+        if (repos.length >= 100) {
+          try {
+            const profileRes = await fetch(
+              `https://api.github.com/users/${GITHUB_USER}`,
+              { cache: "no-store" }
+            );
+            if (profileRes.ok) {
+              const profile = (await profileRes.json()) as {
+                public_repos?: number;
+              };
+              if (typeof profile.public_repos === "number") {
+                count = profile.public_repos;
+              }
+            }
+          } catch {
+            // keep repos.length
+          }
+        }
+
+        writeCache({ ts: nowMs, etag, publicRepos: count, repos });
+        applyRepos(count, repos, nowMs);
+      } catch {
+        setState((prev) => ({ ...prev, isRefreshing: false }));
+      }
     },
     [applyRepos]
   );
 
   useEffect(() => {
-    // Load cached repos instantly and refresh automatically (with ungh.cc fallback if rate-limited)
-    fetchFromGitHub(false);
+    // 1. Paint cached data immediately for zero flicker
+    const cached = readCache();
+    if (cached) {
+      applyRepos(cached.publicRepos, cached.repos, cached.ts);
+    }
+
+    // 2. Always check live GitHub right away (uses ETag so 304 costs 0 rate limit!)
+    void syncFromGitHub(false);
+
+    // 3. Auto-poll every 20 seconds while tab is visible (catches uploads & deletions almost instantly!)
     const pollTimer = window.setInterval(() => {
       if (!document.hidden) {
-        fetchFromGitHub(true);
+        void syncFromGitHub(false);
       }
-    }, CACHE_TTL_MS);
-    const onFocus = () => fetchFromGitHub(false);
+    }, POLL_INTERVAL_MS);
+
+    // 4. Re-check immediately whenever visitor returns to the tab
+    const onFocus = () => void syncFromGitHub(false);
+    const onVisibility = () => {
+      if (!document.hidden) void syncFromGitHub(false);
+    };
     window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
       window.clearInterval(pollTimer);
       window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [fetchFromGitHub]);
+  }, [applyRepos, syncFromGitHub]);
 
   const refreshNow = useCallback(() => {
-    fetchFromGitHub(true);
-  }, [fetchFromGitHub]);
+    void syncFromGitHub(true);
+  }, [syncFromGitHub]);
 
   return (
     <GitHubSyncContext.Provider value={{ ...state, refreshNow }}>

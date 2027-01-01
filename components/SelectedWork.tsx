@@ -3,7 +3,6 @@
 import React from "react";
 import { ArrowUpRight, Code2, Cpu, RefreshCw } from "lucide-react";
 import {
-  FEATURED_WORK,
   GITHUB_BASE_URL,
   HIGHLIGHTED_PROJECTS,
 } from "@/data/content";
@@ -13,6 +12,8 @@ import { useGitHubSync } from "./GitHubSyncContext";
 
 export function SelectedWork() {
   const {
+    repoCount,
+    featuredWork,
     moreProjects,
     isLiveSynced,
     isRefreshing,
@@ -131,9 +132,9 @@ export function SelectedWork() {
         </div>
       </div>
 
-      {/* Six large cards in two columns (01–06) */}
+      {/* Six large cards in two columns (01–06) — auto-synced with live GitHub repos */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
-        {FEATURED_WORK.map((project, idx) => (
+        {featuredWork.map((project, idx) => (
           <SelectionTarget
             key={project.repo}
             label="Copy · typing"
@@ -253,7 +254,9 @@ export function SelectedWork() {
               />
               <span>{isRefreshing ? "SYNCING" : "SYNC"}</span>
             </button>
-            <span>{moreProjects.length} REPOSITORIES</span>
+            <span>
+              {moreProjects.length} MORE · {repoCount} TOTAL ON GITHUB
+            </span>
           </div>
         </div>
 
