@@ -146,7 +146,8 @@ export function Hero() {
           {!imgMissing ? (
             <img
               src="/naveen_v2.png"
-              alt="Portrait of Naveen Chinnam"
+              alt="Naveen Chinnam — AI & Data Science Student and Software Developer"
+              title="Naveen Chinnam"
               onError={() => setImgMissing(true)}
               className="portrait-fade relative z-10 h-full w-auto max-w-full origin-bottom scale-[1.05] object-contain object-bottom drop-shadow-[0_0_38px_rgba(232,69,44,0.48)] sm:scale-[1.07]"
             />

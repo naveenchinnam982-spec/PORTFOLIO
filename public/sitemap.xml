@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://naveenchinnam.netlify.app/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://naveenchinnam.netlify.app/naveen_v2.png</image:loc>
+      <image:title>Naveen Chinnam</image:title>
+      <image:caption>Portrait of Naveen Chinnam — AI &amp; Data Science Student and Software Developer from Ongole, Andhra Pradesh, India</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://naveenchinnam.netlify.app/og-image.png</image:loc>
+      <image:title>Naveen Chinnam Portfolio</image:title>
+      <image:caption>Official Portfolio of Naveen Chinnam — AI &amp; Data Science Student &amp; Software Developer</image:caption>
+    </image:image>
+  </url>
+</urlset>

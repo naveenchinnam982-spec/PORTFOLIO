@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://naveenchinnam.netlify.app/sitemap.xml

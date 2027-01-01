@@ -73,11 +73,12 @@ export interface ContactLinkItem {
 }
 
 export const GITHUB_BASE_URL = "https://github.com/naveenchinnam982-spec/";
+export const SITE_URL = "https://naveenchinnam.netlify.app";
 
 export const SITE_METADATA = {
-  title: "Naveen Chinnam — AI & Data Science Portfolio",
+  title: "Naveen Chinnam — AI & Data Science Student & Software Developer",
   description:
-    "Portfolio of Naveen Chinnam — B.Tech AI & Data Science student and software developer building web apps, Android apps, and AI tools.",
+    "Official portfolio of Naveen Chinnam — B.Tech AI & Data Science student at QIS College of Engineering and Technology, Ongole. Builds web apps, Android apps, computer vision, and AI tools.",
   siteName: "Naveen Chinnam",
   footerText: "BUILT BY AN AGENT SWARM · ONGOLE · 2026",
 };
