@@ -42,11 +42,11 @@ const NEON_COLORS = [
   "#4ADE80", // mint spark
 ];
 
-const TOTAL_MS = 4800;
-const COUNT_END_MS = 2350;
-const BURST_MS = 2400;
-const VORTEX_START_MS = 3150;
-const FADE_START_MS = 4250;
+const TOTAL_MS = 3400;
+const COUNT_END_MS = 1650;
+const BURST_MS = 1700;
+const VORTEX_START_MS = 2300;
+const FADE_START_MS = 2950;
 
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
@@ -74,6 +74,7 @@ export function IntroVideoOverlay({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const doneRef = useRef(false);
   const revealTriggeredRef = useRef(false);
+  const completeTimerRef = useRef<number | null>(null);
   const [fading, setFading] = useState(false);
 
   const finishIntro = () => {
@@ -84,28 +85,49 @@ export function IntroVideoOverlay({
       onStartReveal();
     }
     setFading(true);
-    window.setTimeout(() => onComplete(), 420);
+    if (completeTimerRef.current !== null) {
+      window.clearTimeout(completeTimerRef.current);
+    }
+    completeTimerRef.current = window.setTimeout(() => {
+      completeTimerRef.current = null;
+      onComplete();
+    }, 360);
   };
 
   useEffect(() => {
+    // Hard wall-clock failsafe: guarantees the intro ALWAYS exits even if rAF is throttled/paused
+    const hardTimeout = window.setTimeout(() => {
+      finishIntro();
+    }, TOTAL_MS + 450);
+
     const canvas = canvasRef.current;
     if (!canvas) {
       finishIntro();
-      return;
+      return () => {
+        window.clearTimeout(hardTimeout);
+        if (completeTimerRef.current !== null) {
+          window.clearTimeout(completeTimerRef.current);
+        }
+      };
     }
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       finishIntro();
-      return;
+      return () => {
+        window.clearTimeout(hardTimeout);
+        if (completeTimerRef.current !== null) {
+          window.clearTimeout(completeTimerRef.current);
+        }
+      };
     }
 
-    let width = window.innerWidth;
-    let height = window.innerHeight;
+    let width = Math.max(window.innerWidth || 0, 320);
+    let height = Math.max(window.innerHeight || 0, 480);
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = Math.max(window.innerWidth || 0, 320);
+      height = Math.max(window.innerHeight || 0, 480);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -227,194 +249,211 @@ export function IntroVideoOverlay({
 
     const tick = (now: number) => {
       if (doneRef.current) return;
-      rafId = requestAnimationFrame(tick);
 
-      const elapsedMs = now - startTime;
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-      const tSec = elapsedMs / 1000;
-      const cx = width * 0.5;
-      const cy = height * 0.5;
+      try {
+        const elapsedMs = now - startTime;
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0.001), 0.05);
+        lastTime = now;
+        const tSec = elapsedMs / 1000;
+        const cx = width * 0.5;
+        const cy = height * 0.5;
 
-      // Soft motion-persistence trail clear
-      ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = elapsedMs > BURST_MS ? "rgba(3, 2, 6, 0.24)" : "rgba(3, 2, 6, 0.45)";
-      ctx.fillRect(0, 0, width, height);
+        // Soft motion-persistence trail clear
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = elapsedMs > BURST_MS ? "rgba(3, 2, 6, 0.24)" : "rgba(3, 2, 6, 0.45)";
+        ctx.fillRect(0, 0, width, height);
 
-      // Subtle atmospheric radial nebula glow behind rings
-      const baseGlow = ctx.createRadialGradient(cx, cy, 8, cx, cy, Math.min(width, height) * 0.52);
-      baseGlow.addColorStop(0, "rgba(155, 93, 229, 0.14)");
-      baseGlow.addColorStop(0.45, "rgba(255, 46, 147, 0.06)");
-      baseGlow.addColorStop(1, "rgba(3, 2, 6, 0)");
-      ctx.fillStyle = baseGlow;
-      ctx.fillRect(0, 0, width, height);
+        // Subtle atmospheric radial nebula glow behind rings
+        const glowR = Math.max(24, Math.min(width, height) * 0.52);
+        const baseGlow = ctx.createRadialGradient(cx, cy, 8, cx, cy, glowR);
+        baseGlow.addColorStop(0, "rgba(155, 93, 229, 0.14)");
+        baseGlow.addColorStop(0.45, "rgba(255, 46, 147, 0.06)");
+        baseGlow.addColorStop(1, "rgba(3, 2, 6, 0)");
+        ctx.fillStyle = baseGlow;
+        ctx.fillRect(0, 0, width, height);
 
-      // Twinkling starfield
-      for (const s of stars) {
-        const twinkle = 0.55 + 0.45 * Math.sin(tSec * s.twinkleSpeed + s.phase);
-        ctx.fillStyle = `rgba(240, 244, 255, ${(s.alpha * twinkle).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // ──────────────────────────────────────────────
-      // SCENE 1 (0–2.4 s): Neon Rainbow Multi-Ring Loader (0% → 100%)
-      // ──────────────────────────────────────────────
-      if (elapsedMs < BURST_MS + 180) {
-        const loadT = clamp(elapsedMs / COUNT_END_MS, 0, 1);
-        const pct = Math.round(easeInOutQuad(loadT) * 100);
-        const implosion =
-          elapsedMs > COUNT_END_MS
-            ? 1 - easeOutCubic(clamp((elapsedMs - COUNT_END_MS) / 180, 0, 1)) * 0.45
-            : 1;
-        const ringAlpha =
-          elapsedMs > COUNT_END_MS
-            ? clamp(1 - (elapsedMs - COUNT_END_MS) / 200, 0, 1)
-            : clamp(elapsedMs / 260, 0, 1);
-        const baseR = Math.min(width, height) * (width < 768 ? 0.24 : 0.16) * implosion;
-
-        // Faint subtle track ring
-        ctx.save();
-        ctx.globalAlpha = 0.12 * ringAlpha;
-        ctx.strokeStyle = "#FFFFFF";
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-
-        // 3 counter-rotating glowing neon rainbow rings
-        drawOrbitalRing(cx, cy, baseR * 1.12, tSec * 2.2, Math.PI * 1.15, 2.8, "#00F5FF", "#9B5DE5", ringAlpha);
-        drawOrbitalRing(cx, cy, baseR, -tSec * 2.8 + 1.2, Math.PI * 0.95, 3.2, "#FF2E93", "#FFD166", ringAlpha);
-        drawOrbitalRing(cx, cy, baseR * 0.87, tSec * 3.5 + 2.6, Math.PI * 0.85, 2.2, "#38BDF8", "#4ADE80", ringAlpha);
-
-        // Crisp percentage counter (NO name text!)
-        ctx.save();
-        ctx.globalAlpha = ringAlpha;
-        ctx.fillStyle = "#FFFFFF";
-        ctx.shadowColor = "rgba(0, 245, 255, 0.55)";
-        ctx.shadowBlur = 18;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        const fontSize = Math.round(Math.max(32, baseR * 0.5));
-        ctx.font = `700 ${fontSize}px "Inter", system-ui, sans-serif`;
-        ctx.fillText(`${pct}%`, cx, cy - 6);
-
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = "rgba(242, 239, 233, 0.58)";
-        ctx.font = `600 ${Math.round(Math.max(9, baseR * 0.088))}px "JetBrains Mono", monospace`;
-        ctx.fillText("L O A D I N G", cx, cy + fontSize * 0.56);
-        ctx.restore();
-      }
-
-      // Trigger high-energy rainbow spark burst
-      if (!burstSpawned && elapsedMs >= BURST_MS) {
-        burstSpawned = true;
-        spawnBurst(cx, cy);
-      }
-
-      // Trigger swirling neon orbital aurora vortex (replaces name reveal — pure realistic animation!)
-      if (!vortexSpawned && elapsedMs >= VORTEX_START_MS) {
-        vortexSpawned = true;
-        spawnVortex(cx, cy);
-      }
-
-      // Core plasma flash right on burst
-      if (elapsedMs >= BURST_MS && elapsedMs < BURST_MS + 420) {
-        const fT = (elapsedMs - BURST_MS) / 420;
-        const flashR = Math.min(width, height) * (0.08 + easeOutCubic(fT) * 0.52);
-        const fAlpha = (1 - fT) * 0.85;
-        const fg = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashR);
-        fg.addColorStop(0, `rgba(255, 255, 255, ${fAlpha.toFixed(3)})`);
-        fg.addColorStop(0.32, `rgba(255, 110, 180, ${(fAlpha * 0.55).toFixed(3)})`);
-        fg.addColorStop(0.68, `rgba(0, 245, 255, ${(fAlpha * 0.25).toFixed(3)})`);
-        fg.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.globalCompositeOperation = "lighter";
-        ctx.fillStyle = fg;
-        ctx.beginPath();
-        ctx.arc(cx, cy, flashR, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Smooth expanding shockwave ring during finale
-      if (elapsedMs >= VORTEX_START_MS) {
-        const vT = clamp((elapsedMs - VORTEX_START_MS) / 1400, 0, 1);
-        const ringR = Math.min(width, height) * (0.1 + easeOutCubic(vT) * 0.72);
-        const rAlpha = Math.sin(vT * Math.PI) * 0.45;
-        drawOrbitalRing(cx, cy, ringR * 0.58, tSec * 1.9, Math.PI * 1.6, 2.2, NEON_COLORS[0], NEON_COLORS[1], rAlpha);
-        drawOrbitalRing(cx, cy, ringR * 0.72, -tSec * 1.5 + 1.0, Math.PI * 1.4, 1.8, NEON_COLORS[2], NEON_COLORS[3], rAlpha * 0.85);
-      }
-
-      // Render additive glowing spark particles with velocity motion streaks
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const sp = sparks[i];
-        sp.life += dt;
-        if (sp.life >= sp.maxLife) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        const lifeT = sp.life / sp.maxLife;
-        const alpha = (1 - lifeT) * (lifeT < 0.1 ? lifeT / 0.1 : 1);
-
-        if (sp.mode === "burst") {
-          const prevX = sp.x;
-          const prevY = sp.y;
-          sp.vx *= sp.drag;
-          sp.vy *= sp.drag;
-          sp.vy += 42 * dt; // subtle gravity arc
-          sp.x += sp.vx * dt;
-          sp.y += sp.vy * dt;
-
-          // Bright streak tail
-          ctx.strokeStyle = `hsla(${sp.hue}, 100%, 66%, ${(alpha * 0.92).toFixed(3)})`;
-          ctx.lineWidth = sp.size * (1 - lifeT * 0.5);
-          ctx.lineCap = "round";
+        // Twinkling starfield
+        for (const s of stars) {
+          const twinkle = 0.55 + 0.45 * Math.sin(tSec * s.twinkleSpeed + s.phase);
+          ctx.fillStyle = `rgba(240, 244, 255, ${(s.alpha * twinkle).toFixed(3)})`;
           ctx.beginPath();
-          ctx.moveTo(prevX, prevY);
-          ctx.lineTo(sp.x, sp.y);
-          ctx.stroke();
-
-          // White-hot spark head
-          ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.95).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(sp.x, sp.y, sp.size * 0.58, 0, Math.PI * 2);
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
           ctx.fill();
-        } else {
-          const prevX = sp.x;
-          const prevY = sp.y;
-          sp.angle += sp.angVel * dt;
-          sp.radius += (Math.min(width, height) * 0.04) * dt * (1 - lifeT);
-          sp.x = cx + Math.cos(sp.angle) * sp.radius;
-          sp.y = cy + Math.sin(sp.angle) * sp.radius * 0.66;
-
-          ctx.strokeStyle = `hsla(${sp.hue}, 100%, 70%, ${(alpha * 0.8).toFixed(3)})`;
-          ctx.lineWidth = sp.size * 0.95;
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          ctx.moveTo(prevX, prevY);
-          ctx.lineTo(sp.x, sp.y);
-          ctx.stroke();
         }
+
+        // ──────────────────────────────────────────────
+        // SCENE 1 (0–1.7 s): Neon Rainbow Multi-Ring Loader (0% → 100%)
+        // ──────────────────────────────────────────────
+        if (elapsedMs < BURST_MS + 180) {
+          const loadT = clamp(elapsedMs / COUNT_END_MS, 0, 1);
+          const pct = Math.round(easeInOutQuad(loadT) * 100);
+          const implosion =
+            elapsedMs > COUNT_END_MS
+              ? 1 - easeOutCubic(clamp((elapsedMs - COUNT_END_MS) / 180, 0, 1)) * 0.45
+              : 1;
+          const ringAlpha =
+            elapsedMs > COUNT_END_MS
+              ? clamp(1 - (elapsedMs - COUNT_END_MS) / 200, 0, 1)
+              : clamp(elapsedMs / 220, 0, 1);
+          const baseR = Math.max(
+            42,
+            Math.min(width, height) * (width < 768 ? 0.24 : 0.16) * implosion
+          );
+
+          // Faint subtle track ring
+          ctx.save();
+          ctx.globalAlpha = 0.12 * ringAlpha;
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // 3 counter-rotating glowing neon rainbow rings
+          drawOrbitalRing(cx, cy, baseR * 1.12, tSec * 2.5, Math.PI * 1.15, 2.8, "#00F5FF", "#9B5DE5", ringAlpha);
+          drawOrbitalRing(cx, cy, baseR, -tSec * 3.1 + 1.2, Math.PI * 0.95, 3.2, "#FF2E93", "#FFD166", ringAlpha);
+          drawOrbitalRing(cx, cy, baseR * 0.87, tSec * 3.8 + 2.6, Math.PI * 0.85, 2.2, "#38BDF8", "#4ADE80", ringAlpha);
+
+          // Crisp percentage counter (NO name text!)
+          ctx.save();
+          ctx.globalAlpha = ringAlpha;
+          ctx.fillStyle = "#FFFFFF";
+          ctx.shadowColor = "rgba(0, 245, 255, 0.55)";
+          ctx.shadowBlur = 18;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const fontSize = Math.round(Math.max(32, baseR * 0.5));
+          ctx.font = `700 ${fontSize}px "Inter", system-ui, sans-serif`;
+          ctx.fillText(`${pct}%`, cx, cy - 6);
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "rgba(242, 239, 233, 0.58)";
+          ctx.font = `600 ${Math.round(Math.max(9, baseR * 0.088))}px "JetBrains Mono", monospace`;
+          ctx.fillText("L O A D I N G", cx, cy + fontSize * 0.56);
+          ctx.restore();
+        }
+
+        // Trigger high-energy rainbow spark burst
+        if (!burstSpawned && elapsedMs >= BURST_MS) {
+          burstSpawned = true;
+          spawnBurst(cx, cy);
+        }
+
+        // Trigger swirling neon orbital aurora vortex
+        if (!vortexSpawned && elapsedMs >= VORTEX_START_MS) {
+          vortexSpawned = true;
+          spawnVortex(cx, cy);
+        }
+
+        // Core plasma flash right on burst
+        if (elapsedMs >= BURST_MS && elapsedMs < BURST_MS + 380) {
+          const fT = (elapsedMs - BURST_MS) / 380;
+          const flashR = Math.max(20, Math.min(width, height) * (0.08 + easeOutCubic(fT) * 0.52));
+          const fAlpha = (1 - fT) * 0.85;
+          const fg = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashR);
+          fg.addColorStop(0, `rgba(255, 255, 255, ${fAlpha.toFixed(3)})`);
+          fg.addColorStop(0.32, `rgba(255, 110, 180, ${(fAlpha * 0.55).toFixed(3)})`);
+          fg.addColorStop(0.68, `rgba(0, 245, 255, ${(fAlpha * 0.25).toFixed(3)})`);
+          fg.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.globalCompositeOperation = "lighter";
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(cx, cy, flashR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Smooth expanding shockwave ring during finale
+        if (elapsedMs >= VORTEX_START_MS) {
+          const vT = clamp((elapsedMs - VORTEX_START_MS) / 1000, 0, 1);
+          const ringR = Math.max(30, Math.min(width, height) * (0.1 + easeOutCubic(vT) * 0.72));
+          const rAlpha = Math.sin(vT * Math.PI) * 0.45;
+          drawOrbitalRing(cx, cy, ringR * 0.58, tSec * 2.1, Math.PI * 1.6, 2.2, NEON_COLORS[0], NEON_COLORS[1], rAlpha);
+          drawOrbitalRing(cx, cy, ringR * 0.72, -tSec * 1.7 + 1.0, Math.PI * 1.4, 1.8, NEON_COLORS[2], NEON_COLORS[3], rAlpha * 0.85);
+        }
+
+        // Render additive glowing spark particles with velocity motion streaks
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const sp = sparks[i];
+          sp.life += dt;
+          if (sp.life >= sp.maxLife) {
+            sparks.splice(i, 1);
+            continue;
+          }
+          const lifeT = sp.life / sp.maxLife;
+          const alpha = (1 - lifeT) * (lifeT < 0.1 ? lifeT / 0.1 : 1);
+
+          if (sp.mode === "burst") {
+            const prevX = sp.x;
+            const prevY = sp.y;
+            sp.vx *= sp.drag;
+            sp.vy *= sp.drag;
+            sp.vy += 42 * dt;
+            sp.x += sp.vx * dt;
+            sp.y += sp.vy * dt;
+
+            ctx.strokeStyle = `hsla(${sp.hue}, 100%, 66%, ${(alpha * 0.92).toFixed(3)})`;
+            ctx.lineWidth = Math.max(0.5, sp.size * (1 - lifeT * 0.5));
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(prevX, prevY);
+            ctx.lineTo(sp.x, sp.y);
+            ctx.stroke();
+
+            ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.95).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, Math.max(0.5, sp.size * 0.58), 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const prevX = sp.x;
+            const prevY = sp.y;
+            sp.angle += sp.angVel * dt;
+            sp.radius += Math.min(width, height) * 0.04 * dt * (1 - lifeT);
+            sp.x = cx + Math.cos(sp.angle) * sp.radius;
+            sp.y = cy + Math.sin(sp.angle) * sp.radius * 0.66;
+
+            ctx.strokeStyle = `hsla(${sp.hue}, 100%, 70%, ${(alpha * 0.8).toFixed(3)})`;
+            ctx.lineWidth = Math.max(0.5, sp.size * 0.95);
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(prevX, prevY);
+            ctx.lineTo(sp.x, sp.y);
+            ctx.stroke();
+          }
+        }
+
+        // Smooth handoff straight into live portfolio
+        if (!revealTriggeredRef.current && elapsedMs >= FADE_START_MS - 120) {
+          revealTriggeredRef.current = true;
+          onStartReveal();
+        }
+        if (elapsedMs >= FADE_START_MS) {
+          setFading(true);
+        }
+        if (elapsedMs >= TOTAL_MS) {
+          finishIntro();
+          return;
+        }
+      } catch {
+        // Never trap the visitor on the intro screen if any canvas call fails
+        finishIntro();
+        return;
       }
 
-      // Smooth handoff straight into live portfolio
-      if (!revealTriggeredRef.current && elapsedMs >= FADE_START_MS - 120) {
-        revealTriggeredRef.current = true;
-        onStartReveal();
-      }
-      if (elapsedMs >= FADE_START_MS) {
-        setFading(true);
-      }
-      if (elapsedMs >= TOTAL_MS) {
-        finishIntro();
+      if (!doneRef.current) {
+        rafId = requestAnimationFrame(tick);
       }
     };
 
     rafId = requestAnimationFrame(tick);
 
     return () => {
+      window.clearTimeout(hardTimeout);
+      if (completeTimerRef.current !== null) {
+        window.clearTimeout(completeTimerRef.current);
+        completeTimerRef.current = null;
+      }
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
     };
@@ -425,7 +464,7 @@ export function IntroVideoOverlay({
     <div
       role="status"
       aria-label="Loading animation"
-      className={`fixed inset-0 z-[95] flex h-[100dvh] w-full items-center justify-center bg-[#030206] transition-opacity duration-400 ${
+      className={`intro-overlay-failsafe fixed inset-0 z-[95] flex h-[100dvh] w-full items-center justify-center bg-[#030206] transition-opacity duration-300 ${
         fading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >

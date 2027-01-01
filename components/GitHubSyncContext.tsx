@@ -37,8 +37,8 @@ interface GitHubSyncValue {
 }
 
 const GITHUB_USER = "naveenchinnam982-spec";
-const CACHE_KEY = "naveen_portfolio_gh_cache_v2";
-const CACHE_TTL_MS = 30 * 1000; // Re-check GitHub frequently while staying gentle on rate limits
+const CACHE_KEY = "naveen_portfolio_gh_cache_v3";
+const CACHE_TTL_MS = 5 * 60 * 1000; // Respect GitHub API unauthenticated 60 req/hr limit
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
 // Exclude profile README, the portfolio repo itself, and repos manually removed from showcase
@@ -172,7 +172,7 @@ export function GitHubSyncProvider({
     async (bypassCache = false) => {
       if (!bypassCache) {
         try {
-          const cachedRaw = sessionStorage.getItem(CACHE_KEY);
+          const cachedRaw = localStorage.getItem(CACHE_KEY);
           if (cachedRaw) {
             const cached = JSON.parse(cachedRaw) as {
               ts: number;
@@ -214,7 +214,7 @@ export function GitHubSyncProvider({
         const ts = Date.now();
 
         try {
-          sessionStorage.setItem(
+          localStorage.setItem(
             CACHE_KEY,
             JSON.stringify({ ts, publicRepos: count, repos })
           );
@@ -231,23 +231,15 @@ export function GitHubSyncProvider({
   );
 
   useEffect(() => {
-    // Load cached repos instantly for speed, then ALWAYS revalidate fresh from GitHub right away
+    // Load cached repos instantly; only re-fetch when cache is older than 5 min (or on manual SYNC)
     fetchFromGitHub(false);
-    const immediateTimer = window.setTimeout(() => {
-      fetchFromGitHub(true);
-    }, 800);
-    // Keep auto-updating every 60s while the tab is open, plus whenever the user returns to the tab
     const pollTimer = window.setInterval(() => {
       if (!document.hidden) {
-        fetchFromGitHub(true);
+        fetchFromGitHub(false);
       }
-    }, 60 * 1000);
-    const onFocus = () => fetchFromGitHub(true);
-    window.addEventListener("focus", onFocus);
+    }, CACHE_TTL_MS);
     return () => {
-      window.clearTimeout(immediateTimer);
       window.clearInterval(pollTimer);
-      window.removeEventListener("focus", onFocus);
     };
   }, [fetchFromGitHub]);
 

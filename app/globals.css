@@ -276,6 +276,24 @@ body {
   color: #f2efe9;
 }
 
+/* Safety fallback: even if JS/rAF stalls on first load, reveal portfolio cleanly */
+@keyframes intro-failsafe {
+  0%,
+  92% {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  100% {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+}
+
+.intro-overlay-failsafe {
+  animation: intro-failsafe 6.5s ease forwards;
+}
+
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {

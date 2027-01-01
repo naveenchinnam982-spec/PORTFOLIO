@@ -89,6 +89,7 @@ export function SwarmProvider({ children }: { children: React.ReactNode }) {
   const bgMusicRef = useRef<HTMLAudioElement | null>(null);
   const nextAgentCursorRef = useRef(0);
   const introPlayedRef = useRef(false);
+  const introDismissedRef = useRef(false);
   const lastReplaySeedRef = useRef(0);
 
   useEffect(() => {
@@ -131,11 +132,12 @@ export function SwarmProvider({ children }: { children: React.ReactNode }) {
       if (rm) {
         setEnabled(false);
         setStopped(true);
+        introDismissedRef.current = true;
         setIntroVideoActive(false);
         setHeroStarted(true);
         setIntroPhase("idle");
-      } else {
-        // Always let visitors see the quick ~4s live agent build on page load (never trapped!)
+      } else if (!introDismissedRef.current) {
+        // Show the quick intro only once on first load; never re-open it if media query fires again
         setIntroVideoActive(true);
       }
     };
@@ -363,7 +365,22 @@ export function SwarmProvider({ children }: { children: React.ReactNode }) {
     setReplaySeed((s) => s + 1);
   }, [reducedMotion]);
 
+  // Global watchdog: never allow the intro curtain to stay stuck covering the portfolio
+  useEffect(() => {
+    if (!introVideoActive) return;
+    const watchdog = window.setTimeout(() => {
+      introDismissedRef.current = true;
+      setHeroStarted(true);
+      setIntroVideoActive(false);
+    }, 5200);
+    return () => window.clearTimeout(watchdog);
+  }, [introVideoActive]);
+
   const startHeroReveal = useCallback(() => {
+    if (typeof window !== "undefined" && window.scrollY > 40) {
+      setHeroStarted(true);
+      return;
+    }
     if (typeof window !== "undefined") {
       window.scrollTo(0, 0);
     }
@@ -371,9 +388,7 @@ export function SwarmProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const finishIntroVideo = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.scrollTo(0, 0);
-    }
+    introDismissedRef.current = true;
     setHeroStarted(true);
     setIntroVideoActive(false);
   }, []);
@@ -391,6 +406,7 @@ export function SwarmProvider({ children }: { children: React.ReactNode }) {
       window.scrollTo(0, 0);
     }
     introPlayedRef.current = false;
+    introDismissedRef.current = false;
     setHeroStarted(false);
     setIntroPhase("boot");
     setIntroVideoActive(true);
