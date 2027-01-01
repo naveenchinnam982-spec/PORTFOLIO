@@ -93,7 +93,7 @@ export const HERO_CONTENT = {
   locationLine: "BASED IN ANDHRA PRADESH, INDIA · OPEN TO INTERNSHIPS",
   stats: [
     { value: 24, prefix: "", display: "24", label: "PUBLIC REPOS" },
-    { value: 7, prefix: "0", display: "07", label: "LIVE DEMOS" },
+    { value: 6, prefix: "0", display: "06", label: "LIVE DEMOS" },
     { value: 28, prefix: "'", display: "'28", label: "GRADUATING" },
   ],
 };
@@ -196,7 +196,6 @@ export const MORE_PROJECTS: CompactProject[] = [
     title: "HealthContinuum AI",
     repo: "HealthContinuum-AI",
     description: "Healthcare records continuity prototype",
-    liveUrl: "https://healthcontinuum-ai-maruthi.vercel.app",
   },
   {
     title: "FAQ Genius",

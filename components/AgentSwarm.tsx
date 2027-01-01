@@ -42,10 +42,11 @@ interface AgentState {
 }
 
 const BUILD_SELECTORS = [
+  "#hero-title",
+  "#hero-portrait",
   "#hero-name > p",
   "#hero-name h1 > span",
   "#hero-bio > p",
-  "#hero-actions a",
   "#hero-actions > p",
   "#hero-stats > div",
   "#work-header h2",
@@ -54,7 +55,6 @@ const BUILD_SELECTORS = [
   "#work article > div > p",
   "#work article li",
   "#work article .flex-wrap span",
-  "#work article a",
   "#work .grid > div > div > h4",
   "#stack-skills span.font-sans",
   "#experience-track h2",
@@ -69,9 +69,7 @@ const BUILD_SELECTORS = [
   "#about blockquote",
   "#contact h2",
   "#contact > div > div > p",
-  "#contact a",
   "#site-footer span",
-  "#site-footer button",
 ].join(", ");
 
 const ENTRY_ORIGINS = [
@@ -115,11 +113,10 @@ function getBounds(vw: number, vh: number) {
 }
 
 function getTagLabel(agentId: string, el: HTMLElement): string {
+  if (el.id === "hero-title") return `${agentId.toUpperCase()} · TITLE`;
+  if (el.id === "hero-portrait") return `${agentId.toUpperCase()} · IMAGE`;
   if (el.tagName === "H1" || el.tagName === "H2" || el.tagName === "H3") {
     return `${agentId.toUpperCase()} · TITLE`;
-  }
-  if (el.tagName === "A" || el.tagName === "BUTTON") {
-    return `${agentId.toUpperCase()} · ACTION`;
   }
   if (el.tagName === "LI") {
     return `${agentId.toUpperCase()} · ITEM`;
@@ -299,8 +296,10 @@ export function AgentSwarm() {
       dirtyRef.current = false;
 
       const maxScroll = Math.max(0, document.documentElement.scrollHeight - curVh);
+      const nearTop = window.scrollY < 140;
       const nearBottom = window.scrollY >= maxScroll - 32;
-      const bottomCutoff = nearBottom ? curVh - 8 : curVh * 0.74;
+      // On the starting Hero page (and near footer), build the ENTIRE visible screen right away!
+      const bottomCutoff = nearTop || nearBottom ? curVh - 4 : curVh * 0.78;
 
       const list: Array<{ el: HTMLElement; top: number; left: number }> = [];
       hiddenSetRef.current.forEach((el) => {
