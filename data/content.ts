@@ -92,7 +92,7 @@ export const HERO_CONTENT = {
   ctaLabel: "VIEW WORK",
   locationLine: "BASED IN ANDHRA PRADESH, INDIA · OPEN TO INTERNSHIPS",
   stats: [
-    { value: 22, prefix: "", display: "22", label: "PUBLIC REPOS" },
+    { value: 25, prefix: "", display: "25", label: "PUBLIC REPOS" },
     { value: 7, prefix: "0", display: "07", label: "LIVE DEMOS" },
     { value: 28, prefix: "'", display: "'28", label: "GRADUATING" },
   ],
@@ -178,6 +178,25 @@ export const FEATURED_WORK: FeaturedProject[] = [
 ];
 
 export const MORE_PROJECTS: CompactProject[] = [
+  {
+    title: "Missyou",
+    repo: "missyou",
+    isNew: true,
+  },
+  {
+    title: "CHARGE X",
+    repo: "CHARGE-X",
+    description:
+      "Futuristic Android smart charging app built with Kotlin and Jetpack Compose, featuring 3D energy reactors, liquid battery effects, and live monitoring",
+    language: "Kotlin",
+  },
+  {
+    title: "SequentialChains",
+    repo: "SequentialChains",
+    description:
+      "Android app demonstrating a 5-step asynchronous text transformation chain with live UI updates and structured JSON output",
+    language: "Kotlin",
+  },
   {
     title: "HealthContinuum AI",
     repo: "HealthContinuum-AI",
@@ -278,7 +297,7 @@ export const TRACK_RECORD = {
   eyebrow: "TRACK RECORD",
   headlineTop: "ALWAYS BUILDING.",
   headlineBottom: "ALWAYS LEARNING.",
-  count: 22,
+  count: 25,
   caption: "public repositories on GitHub",
   rows: [
     {

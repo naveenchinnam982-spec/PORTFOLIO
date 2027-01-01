@@ -25,6 +25,14 @@ interface GitHubRepoAPI {
   pushed_at: string;
 }
 
+interface UnghRepo {
+  name: string;
+  description?: string | null;
+  createdAt?: string;
+  pushedAt?: string;
+  updatedAt?: string;
+}
+
 interface GitHubSyncValue {
   repoCount: number;
   liveDemoCount: number;
@@ -37,11 +45,12 @@ interface GitHubSyncValue {
 }
 
 const GITHUB_USER = "naveenchinnam982-spec";
-const CACHE_KEY = "naveen_portfolio_gh_cache_v3";
-const CACHE_TTL_MS = 5 * 60 * 1000; // Respect GitHub API unauthenticated 60 req/hr limit
+const CACHE_KEY = "naveen_portfolio_gh_cache_v4";
+const CACHE_TTL_MS = 2 * 60 * 1000; // Re-check every 2 minutes; falls back to ungh.cc if GitHub API rate-limits
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
-// Exclude profile README, the portfolio repo itself, and repos manually removed from showcase
+// Exclude profile README, the portfolio repo itself, and repos manually removed from showcase cards
+// Note: repoCount ALWAYS shows the exact total public repository count on GitHub!
 const EXCLUDED_REPOS = new Set([
   GITHUB_USER.toLowerCase(),
   "portfolio",
@@ -80,6 +89,65 @@ function normalizeUrl(url: string | null): string | undefined {
   if (!trimmed) return undefined;
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
+}
+
+async function fetchLiveGitHubData(bypassCache: boolean): Promise<{
+  publicRepos: number;
+  repos: GitHubRepoAPI[];
+} | null> {
+  // Primary source: official GitHub REST API
+  try {
+    const [profileRes, reposRes] = await Promise.all([
+      fetch(`https://api.github.com/users/${GITHUB_USER}`, {
+        cache: bypassCache ? "no-store" : "default",
+      }),
+      fetch(
+        `https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=pushed`,
+        { cache: bypassCache ? "no-store" : "default" }
+      ),
+    ]);
+
+    if (profileRes.ok && reposRes.ok) {
+      const profile = (await profileRes.json()) as { public_repos?: number };
+      const repos = (await reposRes.json()) as GitHubRepoAPI[];
+      if (Array.isArray(repos)) {
+        const count =
+          typeof profile.public_repos === "number" && profile.public_repos > 0
+            ? profile.public_repos
+            : repos.length;
+        return { publicRepos: count, repos };
+      }
+    }
+  } catch {
+    // Fall through to CORS-safe ungh.cc mirror
+  }
+
+  // Automatic fallback: CORS-enabled ungh.cc GitHub mirror (immune to 60/hr IP rate limits)
+  try {
+    const unghRes = await fetch(`https://ungh.cc/users/${GITHUB_USER}/repos`, {
+      cache: bypassCache ? "no-store" : "default",
+    });
+    if (unghRes.ok) {
+      const payload = (await unghRes.json()) as { repos?: UnghRepo[] };
+      if (Array.isArray(payload.repos) && payload.repos.length > 0) {
+        const repos: GitHubRepoAPI[] = payload.repos.map((r) => ({
+          name: r.name,
+          description: r.description ?? null,
+          homepage: null,
+          language: null,
+          fork: false,
+          archived: false,
+          created_at: r.createdAt || new Date().toISOString(),
+          pushed_at: r.pushedAt || r.updatedAt || new Date().toISOString(),
+        }));
+        return { publicRepos: repos.length, repos };
+      }
+    }
+  } catch {
+    // Both sources failed (offline)
+  }
+
+  return null;
 }
 
 export function GitHubSyncProvider({
@@ -190,56 +258,44 @@ export function GitHubSyncProvider({
       }
 
       setState((prev) => ({ ...prev, isRefreshing: true }));
-      try {
-        const [profileRes, reposRes] = await Promise.all([
-          fetch(`https://api.github.com/users/${GITHUB_USER}`, {
-            cache: bypassCache ? "no-store" : "default",
-          }),
-          fetch(
-            `https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=pushed`,
-            { cache: bypassCache ? "no-store" : "default" }
-          ),
-        ]);
-        if (!profileRes.ok || !reposRes.ok) {
-          setState((prev) => ({ ...prev, isRefreshing: false }));
-          return;
-        }
-
-        const profile = (await profileRes.json()) as { public_repos?: number };
-        const repos = (await reposRes.json()) as GitHubRepoAPI[];
-        const count =
-          typeof profile.public_repos === "number"
-            ? profile.public_repos
-            : repos.length;
-        const ts = Date.now();
-
-        try {
-          localStorage.setItem(
-            CACHE_KEY,
-            JSON.stringify({ ts, publicRepos: count, repos })
-          );
-        } catch {
-          // Ignore storage quota errors
-        }
-
-        applyRepos(count, repos, ts);
-      } catch {
+      const live = await fetchLiveGitHubData(bypassCache);
+      if (!live) {
         setState((prev) => ({ ...prev, isRefreshing: false }));
+        return;
       }
+
+      const ts = Date.now();
+      try {
+        localStorage.setItem(
+          CACHE_KEY,
+          JSON.stringify({
+            ts,
+            publicRepos: live.publicRepos,
+            repos: live.repos,
+          })
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+
+      applyRepos(live.publicRepos, live.repos, ts);
     },
     [applyRepos]
   );
 
   useEffect(() => {
-    // Load cached repos instantly; only re-fetch when cache is older than 5 min (or on manual SYNC)
+    // Load cached repos instantly and refresh automatically (with ungh.cc fallback if rate-limited)
     fetchFromGitHub(false);
     const pollTimer = window.setInterval(() => {
       if (!document.hidden) {
-        fetchFromGitHub(false);
+        fetchFromGitHub(true);
       }
     }, CACHE_TTL_MS);
+    const onFocus = () => fetchFromGitHub(false);
+    window.addEventListener("focus", onFocus);
     return () => {
       window.clearInterval(pollTimer);
+      window.removeEventListener("focus", onFocus);
     };
   }, [fetchFromGitHub]);
 
