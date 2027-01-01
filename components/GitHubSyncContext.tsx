@@ -45,7 +45,7 @@ interface GitHubSyncValue {
 }
 
 const GITHUB_USER = "naveenchinnam982-spec";
-const CACHE_KEY = "naveen_portfolio_gh_cache_v4";
+const CACHE_KEY = "naveen_portfolio_gh_cache_v5";
 const CACHE_TTL_MS = 2 * 60 * 1000; // Re-check every 2 minutes; falls back to ungh.cc if GitHub API rate-limits
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -94,8 +94,9 @@ function normalizeUrl(url: string | null): string | undefined {
 async function fetchLiveGitHubData(bypassCache: boolean): Promise<{
   publicRepos: number;
   repos: GitHubRepoAPI[];
+  source: "github" | "ungh";
 } | null> {
-  // Primary source: official GitHub REST API
+  // Primary source: official GitHub REST API (100% real-time for additions & deletions)
   try {
     const [profileRes, reposRes] = await Promise.all([
       fetch(`https://api.github.com/users/${GITHUB_USER}`, {
@@ -115,14 +116,14 @@ async function fetchLiveGitHubData(bypassCache: boolean): Promise<{
           typeof profile.public_repos === "number" && profile.public_repos > 0
             ? profile.public_repos
             : repos.length;
-        return { publicRepos: count, repos };
+        return { publicRepos: count, repos, source: "github" };
       }
     }
   } catch {
     // Fall through to CORS-safe ungh.cc mirror
   }
 
-  // Automatic fallback: CORS-enabled ungh.cc GitHub mirror (immune to 60/hr IP rate limits)
+  // Automatic fallback: CORS-enabled ungh.cc GitHub mirror (note: ungh may lag a few minutes on deletes)
   try {
     const unghRes = await fetch(`https://ungh.cc/users/${GITHUB_USER}/repos`, {
       cache: bypassCache ? "no-store" : "default",
@@ -140,7 +141,7 @@ async function fetchLiveGitHubData(bypassCache: boolean): Promise<{
           created_at: r.createdAt || new Date().toISOString(),
           pushed_at: r.pushedAt || r.updatedAt || new Date().toISOString(),
         }));
-        return { publicRepos: repos.length, repos };
+        return { publicRepos: repos.length, repos, source: "ungh" };
       }
     }
   } catch {
@@ -166,7 +167,12 @@ export function GitHubSyncProvider({
   });
 
   const applyRepos = useCallback(
-    (publicRepos: number, repos: GitHubRepoAPI[], syncedTimeMs: number) => {
+    (
+      publicRepos: number,
+      repos: GitHubRepoAPI[],
+      syncedTimeMs: number,
+      source: "github" | "ungh" = "github"
+    ) => {
       const existingLower = new Set([
         ...FEATURED_WORK.map((p) => p.repo.toLowerCase()),
         ...MORE_PROJECTS.map((p) => p.repo.toLowerCase()),
@@ -175,8 +181,11 @@ export function GitHubSyncProvider({
       const repoMap = new Map<string, GitHubRepoAPI>();
       repos.forEach((r) => repoMap.set(r.name.toLowerCase(), r));
 
-      // Enrich curated More Projects with live GitHub language/homepage/description if missing
-      const enrichedExisting: CompactProject[] = MORE_PROJECTS.map((p) => {
+      // Enrich curated More Projects with live GitHub metadata;
+      // when official GitHub API responds, also drop any repo that was deleted or made private!
+      const enrichedExisting: CompactProject[] = MORE_PROJECTS.filter((p) =>
+        source === "github" ? repoMap.has(p.repo.toLowerCase()) : true
+      ).map((p) => {
         const live = repoMap.get(p.repo.toLowerCase());
         if (!live) return p;
         return {
@@ -246,8 +255,14 @@ export function GitHubSyncProvider({
               ts: number;
               publicRepos: number;
               repos: GitHubRepoAPI[];
+              source?: "github" | "ungh";
             };
-            applyRepos(cached.publicRepos, cached.repos, cached.ts);
+            applyRepos(
+              cached.publicRepos,
+              cached.repos,
+              cached.ts,
+              cached.source || "github"
+            );
             if (Date.now() - cached.ts < CACHE_TTL_MS) {
               return;
             }
@@ -272,13 +287,14 @@ export function GitHubSyncProvider({
             ts,
             publicRepos: live.publicRepos,
             repos: live.repos,
+            source: live.source,
           })
         );
       } catch {
         // Ignore storage quota errors
       }
 
-      applyRepos(live.publicRepos, live.repos, ts);
+      applyRepos(live.publicRepos, live.repos, ts, live.source);
     },
     [applyRepos]
   );

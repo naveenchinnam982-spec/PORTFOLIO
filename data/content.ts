@@ -92,7 +92,7 @@ export const HERO_CONTENT = {
   ctaLabel: "VIEW WORK",
   locationLine: "BASED IN ANDHRA PRADESH, INDIA · OPEN TO INTERNSHIPS",
   stats: [
-    { value: 25, prefix: "", display: "25", label: "PUBLIC REPOS" },
+    { value: 24, prefix: "", display: "24", label: "PUBLIC REPOS" },
     { value: 7, prefix: "0", display: "07", label: "LIVE DEMOS" },
     { value: 28, prefix: "'", display: "'28", label: "GRADUATING" },
   ],
@@ -178,11 +178,6 @@ export const FEATURED_WORK: FeaturedProject[] = [
 ];
 
 export const MORE_PROJECTS: CompactProject[] = [
-  {
-    title: "Missyou",
-    repo: "missyou",
-    isNew: true,
-  },
   {
     title: "CHARGE X",
     repo: "CHARGE-X",
@@ -297,7 +292,7 @@ export const TRACK_RECORD = {
   eyebrow: "TRACK RECORD",
   headlineTop: "ALWAYS BUILDING.",
   headlineBottom: "ALWAYS LEARNING.",
-  count: 25,
+  count: 24,
   caption: "public repositories on GitHub",
   rows: [
     {
